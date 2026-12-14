@@ -1,34 +1,51 @@
 /**
- * 1. 10x10 array game board
- * 2. Two player objects
- * 3. X & 0 Markers assigned to two players
- * 4. Object for game controller
- * 5. Initialise the game when start button is clicked
- * 6. each player takes turn to place their mark on the board in an empty cell
- *    else throws an error is the cell has already been taken
- * 7. continues until a player wins if 3 of the same marker aligns hence end the round
- * 8. announce the win
- * 9. refresh gameboard if new game button is clicked
+
  */
 
-function players(name, marker, score) {
-    const player = { name, marker, score };
-    player.name = prompt("Enter name");
+const boardContainer = document.querySelector("#board-container");
+const btnContainer = document.querySelector("#btn-container");
 
-    return player;
-}
+const playerBtn = document.createElement("button");
+playerBtn.textContent = "Enter Player";
+const startBtn = document.createElement("button");
+startBtn.textContent = "Start Game";
+const restartBtn = document.createElement("button");
+restartBtn.textContent = "Restart Game";
+
+btnContainer.appendChild(playerBtn);
+btnContainer.appendChild(startBtn);
+btnContainer.appendChild(restartBtn);
+document.body.appendChild(btnContainer);
+document.body.appendChild(boardContainer);
+
+
 
 function gameBoard() {
     const boardArray = [];
+    const cells = [];
 
     for (let i = 0; i < 3; i++) {
         boardArray[i] = [];
         for (let j = 0; j < 3; j++) {
+            const cell = document.createElement("div");
+            cell.classList.add("cell");
+            boardContainer.appendChild(cell);
+            cell.dataset.row = i;
+            cell.dataset.column = j;
+            cells.push(cell);
             boardArray[i][j] = "";
         } 
     }
+    return { boardArray, cells };
+}
 
-    return { boardArray };
+function players(name, marker, score) {
+    const player = { name, marker, score };
+    playerBtn.addEventListener("click", () => {
+        player.name = prompt("Your name");
+    });
+
+    return player;
 }
 
 function winCheck(cells, x) {
@@ -52,70 +69,121 @@ function winCheck(cells, x) {
 
 function gameControl() {
     let board = gameBoard();
+    let cells = board.cells;
 
     let player1 = players();
     player1.marker = "X";
     player1.score = 0;
-
+    
     let player2 = players();
     player2.marker = "O";
     player2.score = 0;
-    
+
     let turn = player1;
     let winner = null;
-    let full = board.boardArray.every(x => x.every(y => y !== ""));
+    let gameOver = false;
+    let prevWin = null;
+    let full = false;
 
-    while (full  && winner === null) {
-        if (turn === player1) {
-            let row = prompt("Select a row");
-            let col = prompt("Select a column");
-            row = Number(row);
-            col = Number(col);
-            
-            while (row > 2 || col > 2 || row < 0 || col < 0 || 
-                  board.boardArray[row][col] !== "") {
-                row = prompt("Invalid cell! Enter another row");
-                col = prompt("Invalid cell! Enter another column");
-                row = Number(row);
-                col = Number(col);
-            }
-            
-            board.boardArray[row][col] = player1.marker;
+    const p1Name = document.createElement("div");
+    boardContainer.appendChild(p1Name);
+    const p2Name = document.createElement("div");
+    boardContainer.appendChild(p2Name);
 
-            if (winCheck(board.boardArray, player1.marker)) {
-                winner = player1;
-                player1.score++;
-                return { winner };
-            } else {
-                turn = player2;
-            }
-        } else if (turn === player2) {
-            let row = prompt("Select a row");
-            let col = prompt("Select a column");
-            row = Number(row);
-            col = Number(col);
-            
-            while (row > 2 || col > 2 || row < 0 || col < 0 || 
-                  board.boardArray[row][col] !== "") {
-                row = prompt("Invalid cell! Enter another row");
-                col = prompt("Invalid cell! Enter another column");
-                row = Number(row);
-                col = Number(col);
-            }
+    startBtn.addEventListener("click", () => {
+        p1Name.classList.add("p1Name");
+        p1Name.textContent = `${player1.name}`;
+        
+        p2Name.classList.add("p2Name");
+        p2Name.textContent = `${player2.name}`;
+        
+        p1Name.style.color = "blue";
+        gameOver = false;
+        playGame();
+    });
 
-            board.boardArray[row][col] = player2.marker;
-            
-            if (winCheck(board.boardArray, player2.marker)) {
-                winner = player2;
-                player2.score++;
-                return { winner };
-            } else {
-                turn = player1;
-            }
+    restartBtn.addEventListener("click", () => {
+        cells.forEach(cell => {
+            cell.textContent = "";
+            const row = Number(cell.dataset.row);
+            const col = Number(cell.dataset.column);
+            board.boardArray[row][col] = "";
+        });
+
+        winner = null;
+        gameOver = false;
+        full = false;
+        win.textContent = "";
+        tie.textContent = "";
+
+        if (prevWin === null) {
+            turn = player1;
+        } else {
+            turn = prevWin;
         }
+        playGame();
+    });
 
-        full = board.boardArray.every(x => x.every(y => y !== ""));
-    }
+    const tie = document.createElement("div");
+    btnContainer.appendChild(tie);
+    const win = document.createElement("div");
+    btnContainer.appendChild(win);
+    const p1Score = document.createElement("div");
+    boardContainer.appendChild(p1Score);
+    const p2Score = document.createElement("div");
+    boardContainer.appendChild(p2Score);
+
+    function playGame() {
+        cells.forEach(cell => {
+            cell.addEventListener("mousedown", (e) => {
+                
+                const row = Number(e.currentTarget.dataset.row);
+                const col = Number(e.currentTarget.dataset.column);
+
+                if (cell.textContent === "" && gameOver === false) {
+                    if (turn === player1) {
+                        cell.textContent = `${player1.marker}`;
+                        board.boardArray[row][col] = player1.marker;
+                        if (winCheck(board.boardArray, player1.marker)) {
+                            winner = player1;
+                            player1.score++;
+                            prevWin = player1;
+                            gameOver = true;
+                        } else {
+                            turn = player2;
+                            p1Name.style.color = "black";
+                            p2Name.style.color = "blue";
+                        }
+                    } else if (turn === player2) {
+                        cell.textContent = `${player2.marker}`;
+                        board.boardArray[row][col] = player2.marker;
+                        if (winCheck(board.boardArray, player2.marker)) {
+                            winner = player2;
+                            player2.score++;
+                            prevWin = player2;
+                            gameOver = true;
+                        } else {
+                            turn = player1;
+                            p2Name.style.color = "black";
+                            p1Name.style.color = "blue";
+                        }
+                    }
+                    full = board.boardArray.every(x => x.every(y => y !== ""));
     
-    return { winner, board };
+                    if (full && winner === null) {
+                        tie.textContent = "It's a tie!"
+                    } else if (winner !== null) {
+                        win.textContent = `${winner.name} wins!`
+                        p1Score.classList.add("p1Score");
+                        p1Score.textContent = `${player1.score}`;
+                        p2Score.classList.add("p2Score");
+                        p2Score.textContent = `${player2.score}`;
+                    } 
+                }
+            });
+        });
+    }
+    return { winner };
 }
+
+gameControl();
