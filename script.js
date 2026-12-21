@@ -82,7 +82,7 @@ function createPlayers() {
         } 
     };
 
-    const resetCount = () => {
+    const resetPlayers = () => {
         count = 0;
         players[0].name = "";
         players[1].name = "";
@@ -94,65 +94,64 @@ function createPlayers() {
         elements.playerBtn.addEventListener("click", getName); 
     };
 
-    return { players, resetCount, getName, init};
+    return { players, resetPlayers, getName, init};
 }
 
-const board = gameBoard.createBoard();
+const tttBoard = gameBoard.createBoard();
 const playerInfo = createPlayers();
 
-const gameControl = {
-    board: board.boardArray,
-    cells: board.cells,
-    player1: playerInfo.players[0],
-    player2: playerInfo.players[1],
+const gameControl = (() => {
+    const board = tttBoard.boardArray;
+    const cells = tttBoard.cells;
+    const player1 = playerInfo.players[0];
+    const player2 = playerInfo.players[1];
 
-    turn: playerInfo.players[0],
-    winner: null,
-    gameOver: false,
-    prevWin: null,
-    full: false,
-    gameInProgress: false,
+    let turn = playerInfo.players[0];
+    let winner = null;
+    let gameOver = false;
+    let prevWin = null;
+    let full = false;
+    let gameInProgress = false;
 
-    displayPlayers() {
+    const displayPlayers = () => {
         elements.p1Name.classList.add("p1Name");
-        elements.p1Name.textContent = `${this.player1.name}`;
+        elements.p1Name.textContent = player1.name;
         elements.boardContainer.appendChild(elements.p1Name);
 
-        elements.p1Name.classList.add("p2Name");
-        elements.p2Name.textContent = `${this.player2.name}`;
+        elements.p2Name.classList.add("p2Name");
+        elements.p2Name.textContent = player2.name;
         elements.boardContainer.appendChild(elements.p2Name);
-    },
+    };
 
-    displayScores() {
+    const displayScores = () => {
         elements.p1Score.classList.add("p1Score");
-        elements.p1Score.textContent = `${this.player1.score}`;
+        elements.p1Score.textContent = player1.score;
         elements.boardContainer.appendChild(elements.p1Score);
 
         elements.p2Score.classList.add("p2Score");
-        elements.p2Score.textContent = `${this.player2.score}`;
+        elements.p2Score.textContent = player2.score;
         elements.boardContainer.appendChild(elements.p2Score);
-    },
+    };
 
-    startGame() {
+    const startGame = () => {
         elements.startBtn.addEventListener("click", () => {
-            if (this.gameInProgress) {
+            if (gameInProgress) {
                 return;
             }
 
-            this.displayPlayers();
-            this.displayScores();
+            displayPlayers();
+            displayScores();
             elements.p1Name.style.color = "blue";
-            this.gameOver = false;
         });
-    },
+    };
 
-    newGame() {
+    const newGame = () => {
         elements.newBtn.addEventListener("click", () => {
-            this.cells.forEach(cell => {
+            cells.forEach(cell => {
                 cell.textContent = "";
                 const row = Number(cell.dataset.row);
                 const col = Number(cell.dataset.column);
-                this.board[row][col] = "";
+                board[row][col] = "";
             });
 
             elements.win.textContent = "";
@@ -161,40 +160,39 @@ const gameControl = {
             elements.p2Name.textContent = "";
             elements.p1Score.textContent = "";
             elements.p2Score.textContent = "";
-            playerInfo.resetCount();
+            playerInfo.resetPlayers();
 
-            this.turn = playerInfo.players[0];
-            this.prevWin = null;
-            this.gameInProgress = false;
-            this.winner = null;
-            this.gameOver = false;
-            this.full = false;
+            turn = playerInfo.players[0];
+            prevWin = null;
+            gameInProgress = false;
+            winner = null;
+            gameOver = false;
+            full = false;
         });
-    },
+    };
 
-    resetGame() {
+    const resetGame = () => {
         elements.restartBtn.addEventListener("click", () => {
-            this.gameInProgress = false;
-            this.cells.forEach(cell => {
+            cells.forEach(cell => {
                 cell.textContent = "";
                 const row = Number(cell.dataset.row);
                 const col = Number(cell.dataset.column);
-                this.board[row][col] = "";
+                board[row][col] = "";
             });
 
-            this.winner = null;
-            this.gameOver = false;
-            this.full = false;
+            winner = null;
+            gameOver = false;
+            full = false;
             elements.win.textContent = "";
             elements.tie.textContent = "";
 
-            if (this.prevWin === null) {
-                this.turn = this.player1;
+            if (prevWin === null) {
+                turn = player1;
                 elements.p1Name.style.color = "blue";
                 elements.p2Name.style.color = "black";
             } else {
-                this.turn = this.prevWin;
-                if (this.turn === this.player1) {
+                turn = prevWin;
+                if (turn === player1) {
                     elements.p1Name.style.color = "blue";
                     elements.p2Name.style.color = "black";
                 } else {
@@ -203,9 +201,9 @@ const gameControl = {
                 }
             }
         });
-    },
+    };
 
-    winCheck(cells, x) {
+    const winCheck = (cells, x) => {
         let win = false;
         
         if ((cells[0][0] === x && cells[0][1] === x && cells[0][2] === x) ||
@@ -217,68 +215,71 @@ const gameControl = {
             (cells[0][0] === x && cells[1][1] === x && cells[2][2] === x) ||
             (cells[2][0] === x && cells[1][1] === x && cells[0][2] === x)) {
             win = true;
-        } else {
-            win = false;
-        }
+        } 
             
         return win;
-    },
+    };
 
-    haveWinner(winBoard, winMarker, winPlayer, nextPlayer, winName, nextName) {
-        if (this.winCheck(winBoard, winMarker)) {
-            this.winner = winPlayer;
+    const haveWinner = (winBoard, winMarker, winPlayer, 
+                        nextPlayer, winName, nextName) => {
+        if (winCheck(winBoard, winMarker)) {
+            winner = winPlayer;
             winPlayer.score++;
-            this.prevWin = winPlayer;
-            this.gameOver = true;
+            prevWin = winPlayer;
+            gameOver = true;
         } else {
-            this.turn = nextPlayer;
+            turn = nextPlayer;
             winName.style.color = "black";
             nextName.style.color = "blue";
         }
-    },
+    };
 
-    playGame() {
-        this.cells.forEach(cell => {
+    const playGame = () => {
+        cells.forEach(cell => {
             cell.addEventListener("click", (e) => {
-                this.gameInProgress = true;
                 const row = Number(e.currentTarget.dataset.row);
                 const col = Number(e.currentTarget.dataset.column);
 
-                if (cell.textContent === "" && this.gameOver === false) {
-                    if (this.turn === this.player1) {
-                        cell.textContent = `${this.player1.marker}`;
-                        this.board[row][col] = this.player1.marker;
-                        this.haveWinner(this.board, this.player1.marker, 
-                                        this.player1, this.player2, 
-                                        elements.p1Name, elements.p2Name);
-                    } else if (this.turn === this.player2) {
-                        cell.textContent = `${this.player2.marker}`;
-                        this.board[row][col] = this.player2.marker;
-                        this.haveWinner(this.board, this.player2.marker, 
-                                        this.player2, this.player1, 
-                                        elements.p2Name, elements.p1Name);
+                if (cell.textContent === "" && gameOver === false) {
+                    gameInProgress = true;
+                    if (turn === player1) {
+                        cell.textContent = player1.marker;
+                        board[row][col] = player1.marker;
+                        haveWinner(board, player1.marker, player1, player2, 
+                                   elements.p1Name, elements.p2Name);
+                    } else if (turn === player2) {
+                        cell.textContent = player2.marker;
+                        board[row][col] = player2.marker;
+                        haveWinner(board, player2.marker, player2, player1, 
+                                   elements.p2Name, elements.p1Name);
                     }
-                    this.full = this.board.every(x => x.every(y => y !== ""));
+                    full = board.every(x => x.every(y => y !== ""));
     
-                    if (this.full && this.winner === null) {
+                    if (full && winner === null) {
                         elements.tie.textContent = "It's a tie!"
                         elements.btnContainer.appendChild(elements.tie);
-                        this.displayScores();
-                        this.gameOver = true;
-                    } else if (this.winner !== null) {
-                        elements.win.textContent = `${this.winner.name} wins!`;
+                        displayScores();
+                        gameOver = true;
+                    } else if (winner !== null) {
+                        elements.win.textContent = `${winner.name} wins!`;
                         elements.btnContainer.appendChild(elements.win);
-                        this.displayScores();
-                        this.gameOver = true;
+                        displayScores();
+                        gameOver = true;
                     } 
                 }
             });
         });
-    }
-}
+    };
 
-playerInfo.init();
-gameControl.startGame();
-gameControl.newGame();
-gameControl.resetGame();
-gameControl.playGame();
+    const init = () => {
+        playerInfo.init();
+        startGame();
+        newGame();
+        resetGame();
+        playGame();
+    };
+
+    return { init };
+})();
+
+gameControl.init();
