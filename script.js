@@ -1,10 +1,19 @@
 /**
- * Tic Tac Toe game on web browser.
- * 
+ * Tic-Tac-Toe game playable in a web browser.
+ *
+ * Allows two players to play against each other, tracks scores,
+ * and detects winning and tie conditions.
+ *
  * Written by: Natalia Lee
  * Date: 26/12/2026
  */
 
+/**
+ * Queries existing DOM elements and creates the elements needed
+ * for the Tic-Tac-Toe game.
+ *
+ * @returns {Object} An object containing the DOM elements.
+ */
 function createElements() {
     const boardContainer = document.querySelector("#board-container");
     const btnContainer = document.querySelector("#btn-container");
@@ -68,6 +77,13 @@ function createElements() {
 
 const elements = createElements();
 
+/**
+ * Creates the game board using an object literal.
+ * Stores the board state and DOM cells in separate arrays.
+ * 
+ * @returns {{boardArray: Array, cells: HTMLElement[]}} 
+ * An object containing the game board and DOM cells. 
+ */
 const gameBoard = {
     boardArray: [],
     cells: [],
@@ -91,6 +107,22 @@ const gameBoard = {
     }
 };
 
+/**
+ * Creates the players using a factory function.
+ * Stores player properties in an array and provides methods to:
+ * display players and scores, get and handle player names,
+ * reset player data when a new game starts, and initialise event listeners.
+ *
+ * @returns {{
+ *   players: Array<{name: string, marker: string, score: number}>,
+ *   displayPlayers: Function,
+ *   displayScores: Function,
+ *   resetPlayers: Function,
+ *   getName: Function,
+ *   init: Function
+ * }}
+ * An object containing player information and management methods.
+ */
 function createPlayers() {
     const players = [
         { name: "", marker: "X", score: 0 },
@@ -166,6 +198,20 @@ function createPlayers() {
 const tttBoard = gameBoard.createBoard();
 const playerInfo = createPlayers();
 
+/**
+ * Creates and manages the Tic-Tac-Toe game using an IIFE.
+ *
+ * Manages game state, player turns, winning conditions, ties, 
+ * and game progression.
+ * Provides methods to start a new game, restart the current game, check for 
+ * a winner,
+ * update player scores, and handle player moves.
+ *
+ * Uses the game board and player information from tttBoard and playerInfo.
+ *
+ * @returns {{init: Function}}
+ * An object exposing the init method to initialise game event listeners.
+ */
 const gameControl = (() => {
     const board = tttBoard.boardArray;
     const cells = tttBoard.cells;
@@ -180,6 +226,10 @@ const gameControl = (() => {
     let gameInProgress = false;
     let gameStart = false;
 
+    /**
+     * Registers the event listener to start the game.
+     * Sets the initial player turn when the game starts.
+     */
     const startGame = () => {
         elements.startBtn.addEventListener("click", () => {
             if (gameInProgress) {
@@ -190,6 +240,10 @@ const gameControl = (() => {
         });
     };
 
+    /**
+     * Starts a new game by clearing the board, resetting player data,
+     * and restoring the initial game state.
+     */
     const newGame = () => {
         elements.newBtn.addEventListener("click", (e) => {
             cells.forEach(cell => {
@@ -212,6 +266,10 @@ const gameControl = (() => {
         });
     };
 
+    /**
+     * Restarts the current round by clearing the board while preserving
+     * player names, scores, and the previous winner.
+     */
     const resetGame = () => {
         elements.restartBtn.addEventListener("click", () => {
             cells.forEach(cell => {
@@ -245,6 +303,13 @@ const gameControl = (() => {
         });
     };
 
+    /**
+     * Checks whether a player has completed a winning combination.
+     *
+     * @param {Array} cells - The current game board.
+     * @param {string} x - The player's marker (X or O).
+     * @returns {boolean} True if the player has won; otherwise false.
+     */
     const winCheck = (cells, x) => {
         let win = false;
         
@@ -262,6 +327,17 @@ const gameControl = (() => {
         return win;
     };
 
+    /**
+     * Determines whether a player has won and updates the game state.
+     * If there is no winner, switches to the next player's turn.
+     *
+     * @param {Array} winBoard - The current game board.
+     * @param {string} winMarker - The marker being checked.
+     * @param {Object} winPlayer - The player being checked for a win.
+     * @param {Object} nextPlayer - The player who takes the next turn.
+     * @param {HTMLElement} winName - The winning player's name element.
+     * @param {HTMLElement} nextName - The next player's name element.
+     */
     const haveWinner = (winBoard, winMarker, winPlayer, 
                         nextPlayer, winName, nextName) => {
         if (winCheck(winBoard, winMarker)) {
@@ -276,6 +352,11 @@ const gameControl = (() => {
         }
     };
 
+    /**
+     * Registers click event listeners for each board cell.
+     * Handles player moves, checks for winning combinations and ties,
+     * and updates the scoreboard and game messages.
+     */
     const playGame = () => {
         cells.forEach(cell => {
             cell.addEventListener("click", (e) => {
@@ -318,6 +399,9 @@ const gameControl = (() => {
         });
     };
 
+    /**
+     * Initialises the game by registering all required event listeners.
+     */
     const init = () => {
         playerInfo.init();
         startGame();
