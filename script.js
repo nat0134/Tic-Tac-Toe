@@ -1,5 +1,8 @@
 /**
-
+ * Tic Tac Toe game on web browser.
+ * 
+ * Written by: Natalia Lee
+ * Date: 26/12/2026
  */
 
 function createElements() {
@@ -11,25 +14,44 @@ function createElements() {
     const restartBtn = document.querySelector(".reset-btn");
     const newBtn = document.querySelector(".new-btn");
 
-    const p1Name = document.createElement("div");
-    const p2Name = document.createElement("div");
+    const result = document.createElement("table");
+    const resultRow1 = document.createElement("tr");
+    const resultRow2 = document.createElement("tr");
+
+    const p1Name = document.createElement("th");
+    const p2Name = document.createElement("th");
+    const p1Score = document.createElement("td");
+    const p2Score = document.createElement("td");
+
     const tie = document.createElement("div");
     const win = document.createElement("div");
-    const p1Score = document.createElement("div");
-    const p2Score = document.createElement("div");
-
+    
+    const inputContainer = document.createElement("div");
+    inputContainer.classList.add("input");
+    const inputName = document.createElement("input");
+    
     btnContainer.appendChild(playerBtn);
     btnContainer.appendChild(startBtn);
     btnContainer.appendChild(restartBtn);
     btnContainer.appendChild(newBtn);
-
-    document.body.appendChild(btnContainer);
-    document.body.appendChild(boardContainer);
+    result.appendChild(resultRow1);
+    result.appendChild(resultRow2);
+    resultRow1.appendChild(p1Name);
+    resultRow1.appendChild(p2Name);
+    resultRow2.appendChild(p1Score);
+    resultRow2.appendChild(p2Score);
     
+    document.body.appendChild(btnContainer);
+    document.body.appendChild(inputContainer);
+    document.body.appendChild(boardContainer);
+    document.body.appendChild(result);
 
+    inputContainer.hidden = true;
+    
     return {
         boardContainer,
         btnContainer,
+        inputContainer,
         playerBtn,
         startBtn,
         newBtn,
@@ -39,7 +61,8 @@ function createElements() {
         tie,
         win,
         p1Score,
-        p2Score
+        p2Score,
+        inputName
     };
 }
 
@@ -74,27 +97,70 @@ function createPlayers() {
         { name: "", marker: "O", score: 0 }
     ];
 
-    let count = 0;
-    const getName = () => {
-        if (count < players.length) {
-            players[count].name = prompt("Your name");
-            count++;
-        } 
+    const displayPlayers = () => {
+        elements.p1Name.textContent = players[0].name;
+        elements.p2Name.textContent = players[1].name;
     };
 
+    const displayScores = () => {
+        elements.p1Score.textContent = players[0].score;
+        elements.p2Score.textContent = players[1].score;
+    };
+
+    let count = 0;
+    const handleName = (event) => {
+        if (count < players.length) {
+            if (elements.inputName.value !== "" && event.key === "Enter") {
+                players[count].name = elements.inputName.value;
+                elements.inputName.value = "";
+                count++;
+            }
+
+            if (count == 1) {
+                elements.inputName.placeholder = "Enter player 2 name";
+            }
+
+            if (count === players.length) {
+                elements.inputContainer.hidden = true;
+                displayPlayers();
+                displayScores();
+            }
+        };
+    }
+
+    elements.inputName.addEventListener("keydown", handleName);
+    
+    const getName = () => {
+        elements.inputContainer.appendChild(elements.inputName);
+        elements.inputContainer.hidden = false;
+        elements.inputName.hidden = false;
+        elements.inputName.focus();
+        elements.inputName.type = "text";
+        elements.inputName.placeholder = "Enter player 1 name";
+    } 
+    
     const resetPlayers = () => {
         count = 0;
         players[0].name = "";
         players[1].name = "";
         players[0].score = 0;
         players[1].score = 0;
+        elements.inputName.value = "";
+        getName();
     };
 
     const init = () => {
         elements.playerBtn.addEventListener("click", getName); 
     };
 
-    return { players, resetPlayers, getName, init};
+    return { 
+        players, 
+        displayPlayers, 
+        displayScores,
+        resetPlayers, 
+        getName, 
+        init 
+    };
 }
 
 const tttBoard = gameBoard.createBoard();
@@ -112,41 +178,20 @@ const gameControl = (() => {
     let prevWin = null;
     let full = false;
     let gameInProgress = false;
-
-    const displayPlayers = () => {
-        elements.p1Name.classList.add("p1Name");
-        elements.p1Name.textContent = player1.name;
-        elements.boardContainer.appendChild(elements.p1Name);
-
-        elements.p2Name.classList.add("p2Name");
-        elements.p2Name.textContent = player2.name;
-        elements.boardContainer.appendChild(elements.p2Name);
-    };
-
-    const displayScores = () => {
-        elements.p1Score.classList.add("p1Score");
-        elements.p1Score.textContent = player1.score;
-        elements.boardContainer.appendChild(elements.p1Score);
-
-        elements.p2Score.classList.add("p2Score");
-        elements.p2Score.textContent = player2.score;
-        elements.boardContainer.appendChild(elements.p2Score);
-    };
+    let gameStart = false;
 
     const startGame = () => {
         elements.startBtn.addEventListener("click", () => {
             if (gameInProgress) {
                 return;
             }
-
-            displayPlayers();
-            displayScores();
+            gameStart = true;
             elements.p1Name.style.color = "blue";
         });
     };
 
     const newGame = () => {
-        elements.newBtn.addEventListener("click", () => {
+        elements.newBtn.addEventListener("click", (e) => {
             cells.forEach(cell => {
                 cell.textContent = "";
                 const row = Number(cell.dataset.row);
@@ -156,10 +201,6 @@ const gameControl = (() => {
 
             elements.win.textContent = "";
             elements.tie.textContent = "";
-            elements.p1Name.textContent = "";
-            elements.p2Name.textContent = "";
-            elements.p1Score.textContent = "";
-            elements.p2Score.textContent = "";
             playerInfo.resetPlayers();
 
             turn = playerInfo.players[0];
@@ -182,6 +223,7 @@ const gameControl = (() => {
 
             winner = null;
             gameOver = false;
+            gameInProgress = false;
             full = false;
             elements.win.textContent = "";
             elements.tie.textContent = "";
@@ -240,7 +282,8 @@ const gameControl = (() => {
                 const row = Number(e.currentTarget.dataset.row);
                 const col = Number(e.currentTarget.dataset.column);
 
-                if (cell.textContent === "" && gameOver === false) {
+                if (cell.textContent === "" && gameOver === false && gameStart === true &&
+                    (player1.name !== "" && player2.name !== "")) {
                     gameInProgress = true;
                     if (turn === player1) {
                         cell.textContent = player1.marker;
@@ -256,15 +299,19 @@ const gameControl = (() => {
                     full = board.every(x => x.every(y => y !== ""));
     
                     if (full && winner === null) {
-                        elements.tie.textContent = "It's a tie!"
-                        elements.btnContainer.appendChild(elements.tie);
-                        displayScores();
-                        gameOver = true;
+                        elements.inputContainer.hidden = false;
+                        elements.inputName.hidden = true;
+                        elements.tie.textContent = "It's a tie!";
+                        elements.tie.style.font = "bold 25px Arial";
+                        elements.inputContainer.appendChild(elements.tie);
+                        playerInfo.displayScores();
                     } else if (winner !== null) {
+                        elements.inputContainer.hidden = false;
+                        elements.inputName.hidden = true;
                         elements.win.textContent = `${winner.name} wins!`;
-                        elements.btnContainer.appendChild(elements.win);
-                        displayScores();
-                        gameOver = true;
+                        elements.win.style.font = "bold 25px Arial";
+                        elements.inputContainer.appendChild(elements.win);
+                        playerInfo.displayScores();
                     } 
                 }
             });
